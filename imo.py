@@ -1,4 +1,3 @@
-
 import argparse
 import shlex
 import subprocess
@@ -12,18 +11,40 @@ def run(command):
     return subprocess.run(command).returncode
 
 
-def get_current_branch():
-    result = subprocess.run(
-        ["git", "branch", "--show-current"],
+def run_capture(command):
+    return subprocess.run(
+        command,
         capture_output=True,
-        text=True
+        encoding="utf-8",
+        errors="replace"
     )
 
-    if result.returncode != 0 or not result.stdout.strip():
-        error = result.stderr.strip() or "Git не вернул имя ветки."
+
+def get_current_branch():
+    result = run_capture(["git", "branch", "--show-current"])
+
+    if result.returncode != 0:
+        error = result.stderr.strip() or "Git завершился с ошибкой."
         sys.exit(f"Ошибка: не удалось определить текущую ветку Git: {error}")
 
-    return result.stdout.strip()
+    branch = result.stdout.strip()
+
+    if not branch:
+        sys.exit("Ошибка: HEAD отсоединён (detached HEAD). Переключитесь на ветку перед выполнением команды.")
+
+    return branch
+
+
+def push():
+    print("\n> git push")
+    result = run(["git", "push"])
+
+    if result != 0:
+        print(f"\nОшибка: push завершился с кодом {result}.")
+        return result
+
+    print("\nPush успешно выполнен!")
+    return 0
 
 
 def commit(args):
@@ -57,7 +78,7 @@ def commit(args):
         if args.push:
             print("git push")
         return 0
-        
+
     print(f"\n> {shlex.join(command)}")
     result = run(command)
 
@@ -67,14 +88,9 @@ def commit(args):
     print(f"\nИзменения закоммичены с сообщением: {final_message}")
 
     if args.push:
-        print("\n> git push")
-        result = run(["git", "push"])
+        return push()
 
-        if result != 0:
-            print(f"\nОшибка: push завершился с кодом {result}.")
-            return result
-
-        print("\nPush успешно выполнен!")
+    return 0
 
 
 def merge(args):
@@ -106,11 +122,7 @@ def merge(args):
 
         return 0
 
-    status = subprocess.run(
-        ["git", "status", "--porcelain"],
-        capture_output=True,
-        text=True
-    )
+    status = run_capture(["git", "status", "--porcelain"])
 
     if status.returncode != 0:
         error = status.stderr.strip() or "Не удалось проверить рабочую директорию."
@@ -138,24 +150,20 @@ def merge(args):
         if result != 0:
             print(f"\nОшибка: команда завершилась с кодом {result}. Выполнение остановлено.")
             return result
-            
+
     print("\nСлияние успешно выполнено!")
-            
+
     if args.push:
-        print("\n> git push")
+        return push()
 
-        result = run(["git", "push"])
-
-        if result != 0:
-            print(f"\nОшибка: push завершился с кодом {result}.")
-            return result
-
-        print("\nPush успешно выполнен!")
-        
     return 0
 
 
 def ci(args):
+    if not os.path.isfile("package-lock.json"):
+        print("\nОшибка: package-lock.json не найден в текущей папке. npm ci требует lock-файл, зависимости не тронуты.")
+        return 1
+
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
 
     if npm is None:
@@ -189,28 +197,35 @@ def ci(args):
 
     print("\nЧистая установка успешно завершена!")
     return 0
-    
+
 
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
     parser = argparse.ArgumentParser(
-        description="Кастомные git-команды для работы с проектами idaproject."
+        description="Кастомные git-команды для работы с проектами idaproject.",
+        allow_abbrev=False
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     commit_parser = subparsers.add_parser(
         "commit",
+        allow_abbrev=False,
         help="Создать коммит по стандартам idaproject. Ветка должна быть в формате [type]/[branch name]-[PROJECT]-[NUMBER], например fix/test-changes-PROJECT-1234"
     )
+    commit_parser.set_defaults(func=commit)
     commit_parser.add_argument(
-        "-m", 
-        "--message", 
+        "-m",
+        "--message",
         required=True,
         help="Указать сообщение коммита"
     )
     commit_parser.add_argument(
-        "-f", 
-        "--file", 
+        "-f",
+        "--file",
         help="Указать измененный файл"
     )
     commit_parser.add_argument(
@@ -236,19 +251,22 @@ def main():
         action="store_true",
         help="Добавить все измененные файлы в коммит (git commit -a), можно писать -am"
     )
+
     merge_parser = subparsers.add_parser(
         "merge",
+        allow_abbrev=False,
         help="Переключиться на целевую ветку, стянуть источник, влить текущую ветку"
     )
+    merge_parser.set_defaults(func=merge)
     merge_parser.add_argument(
         "-b",
-        "--branch", 
+        "--branch",
         required=True,
         help="Указать целевую ветку"
     )
     merge_parser.add_argument(
-        "-sp",
-        "--skip-pull", 
+        "-s",
+        "--skip-pull",
         action="store_true",
         help="Не стягивать изменения с репозитория"
     )
@@ -264,11 +282,12 @@ def main():
         action="store_true",
         help="Пролить ветку после успешного слияния"
     )
-    
-    ci_parser = subparsers.add_parser(
+
+    subparsers.add_parser(
         "ci",
+        allow_abbrev=False,
         help="Переустановить зависимости в проекте"
-    )
+    ).set_defaults(func=ci)
 
     args, extra_args = parser.parse_known_args()
 
@@ -278,18 +297,8 @@ def main():
     elif extra_args:
         parser.error(f"нераспознанные аргументы: {' '.join(extra_args)}")
 
-    if args.command == "commit":
-        return commit(args)
-
-    if args.command == "merge":
-        return merge(args)
-        
-    if args.command == "ci":
-        return ci(args)
-
-    return 0
+    return args.func(args)
 
 
 if __name__ == "__main__":
     sys.exit(main())
- 
