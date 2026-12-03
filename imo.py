@@ -109,6 +109,16 @@ def merge(args):
 
     commands.append(["git", "merge", current_branch])
 
+    return_branch = None
+
+    if args.return_branch is not None:
+        return_branch = args.return_branch or current_branch
+
+    return_command = None
+
+    if return_branch and return_branch != target_branch:
+        return_command = ["git", "checkout", return_branch]
+
     if args.dry_run:
         print(f"Текущая ветка: {current_branch}")
         print(f"Целевая ветка: {target_branch}")
@@ -119,6 +129,9 @@ def merge(args):
 
         if args.push:
             print("git push")
+
+        if return_command:
+            print(shlex.join(return_command))
 
         return 0
 
@@ -154,7 +167,21 @@ def merge(args):
     print("\nСлияние успешно выполнено!")
 
     if args.push:
-        return push()
+        result = push()
+
+        if result != 0:
+            return result
+
+    if return_command:
+        print(f"\n> {shlex.join(return_command)}")
+
+        result = run(return_command)
+
+        if result != 0:
+            print(f"\nОшибка: не удалось вернуться на ветку {return_branch} (код {result}).")
+            return result
+
+        print(f"\nВозврат на ветку {return_branch} выполнен.")
 
     return 0
 
@@ -281,6 +308,16 @@ def main():
         "--push",
         action="store_true",
         help="Пролить ветку после успешного слияния"
+    )
+    merge_parser.add_argument(
+        "-r",
+        "--return",
+        dest="return_branch",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="BRANCH",
+        help="После успешного выполнения всех команд вернуться на исходную ветку (или на указанную, напр. -r main)"
     )
 
     subparsers.add_parser(
