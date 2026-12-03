@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "imo"
+version = "1.0.0"
+description = "Кастомные git-команды для работы с проектами idaproject."
+readme = "README.md"
+requires-python = ">=3.8"
+
+[project.scripts]
+imo = "imo:main"
+
+[tool.setuptools]
+py-modules = ["imo"]
