@@ -127,11 +127,29 @@ def gitlab_error_text(payload):
 def _keyring_failure(e):
     sys.exit(
         f"Ошибка: системное хранилище учётных данных недоступно: {e}\n"
-        "На Linux нужен Secret Service (GNOME Keyring или KWallet). В WSL, по SSH и в CI его обычно нет."
+        "На Linux нужен Secret Service (GNOME Keyring или KWallet). В WSL, по SSH и в CI его обычно нет.\n"
+        "Передайте токен через переменные окружения GITLAB_TOKEN и GITLAB_URL."
     )
 
 
+def env_token():
+    return os.environ.get("GITLAB_TOKEN", "").strip()
+
+
 def load_token(base_url):
+    token = env_token()
+
+    if token:
+        # Токен из окружения не привязан к хосту, поэтому отправляем его только на явно заданный GITLAB_URL,
+        # иначе в чужом репозитории (например, на GitHub) он ушёл бы на хост из remote
+        if not env_base_url():
+            sys.exit("Ошибка: задан GITLAB_TOKEN, но не задан GITLAB_URL. Укажите адрес GitLab, для которого выдан токен.")
+
+        if base_url != env_base_url():
+            sys.exit(f"Ошибка: GITLAB_TOKEN выдан для {env_base_url()}, а запрос идёт на {base_url}.")
+
+        return token
+
     import keyring
     from keyring.errors import KeyringError
 

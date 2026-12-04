@@ -3,7 +3,7 @@ import sys
 import urllib.error
 import urllib.parse
 
-from imo.gitlab import ensure_https, get_gitlab_project, gitlab_error_text, gitlab_request, load_token
+from imo.gitlab import ensure_https, env_token, get_gitlab_project, gitlab_error_text, gitlab_request, load_token
 from imo.utils import get_current_branch, parse_branch, run, run_capture
 
 
@@ -49,7 +49,10 @@ def mr(args):
     token = load_token(base_url)
 
     if not token:
-        print(f"\nОшибка: нет сохранённого токена для {base_url}. Выполните: imo login --host {base_url}")
+        print(
+            f"\nОшибка: нет сохранённого токена для {base_url}. Выполните: imo login --host {base_url}\n"
+            "Если окружение не поддерживает системное хранилище данных, задайте переменные окружения GITLAB_TOKEN и GITLAB_URL."
+        )
         return 1
 
     if args.push:
@@ -88,7 +91,11 @@ def mr(args):
             continue
 
         if status == 401:
-            print(f"Ошибка: GitLab отклонил токен (истёк или отозван). Выполните: imo login --host {base_url}")
+            if env_token():
+                print("Ошибка: GitLab отклонил токен из GITLAB_TOKEN (истёк или отозван).")
+            else:
+                print(f"Ошибка: GitLab отклонил токен (истёк или отозван). Выполните: imo login --host {base_url}")
+
             return 1
 
         if status == 409:
