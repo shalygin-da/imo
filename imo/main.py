@@ -1,10 +1,10 @@
 import argparse
 import sys
 
-from imo.commands import auth, ci, commit, merge, mr
+from imo.commands import auth, ci, commit, merge, mr, task
 from imo.utils import ensure_executable
 
-COMMANDS = [commit, merge, mr, auth, ci]
+COMMANDS = [commit, merge, mr, task, auth, ci]
 
 
 def main():

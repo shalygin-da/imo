@@ -4,10 +4,9 @@ import urllib.error
 import urllib.parse
 
 from imo.gitlab import ensure_https, env_token, get_gitlab_project, gitlab_error_text, gitlab_request, load_token
-from imo.utils import get_current_branch, parse_branch, run, run_capture
+from imo.utils import TRACKER_URL, get_current_branch, parse_branch, run, run_capture
 
 
-TRACKER_URL = "https://tracker.yandex.ru"
 DEFAULT_MR_TARGETS = ["main", "stage"]
 
 

@@ -1,5 +1,24 @@
 # IdaMacrO - макро-команды для работы с проектами idaproject.
 
+## Содержание
+
+- [Требования](#требования)
+- [Установка](#установка)
+    - [1. Установите pipx](#1-установите-pipx)
+    - [2. Установите imo](#2-установите-imo)
+    - [Обновление и удаление](#обновление-и-удаление)
+    - [`imo: command not found` / `pipx: command not found`](#imo-command-not-found--pipx-command-not-found)
+- [Команды](#команды)
+    - [`imo commit`](#imo-commit)
+    - [`imo merge`](#imo-merge)
+    - [`imo mr`](#imo-mr)
+    - [`imo task`](#imo-task)
+    - [`imo login` / `imo logout`](#imo-login--imo-logout)
+    - [`imo ci`](#imo-ci)
+- [Примечание о `--dry-run`](#примечание-о---dry-run)
+- [Разработка](#разработка)
+    - [Как добавить команду](#как-добавить-команду)
+
 ## Требования
 
 - Python 3.8+
@@ -220,6 +239,22 @@ Merge requests:
 - Ошибка по одной целевой ветке не мешает создать MR в остальные; код выхода в этом случае — 1.
 - Если токен истёк или отозван, команда предложит заново выполнить `imo login`.
 
+### `imo task`
+
+Выводит ссылку на задачу в Яндекс Трекере по названию текущей ветки.
+
+```bash
+imo task
+```
+
+Для ветки `fix/test-PROJ-1234`:
+
+```text
+https://tracker.yandex.ru/PROJ-1234/
+```
+
+Ветка должна соответствовать тому же шаблону, что и в [`imo commit`](#imo-commit).
+
 ### `imo login` / `imo logout`
 
 `imo login` сохраняет токен GitLab для `imo mr` в системном хранилище учётных данных: Windows Credential Manager, macOS Keychain или Secret Service (GNOME Keyring, KWallet) на Linux. Токен хранится в зашифрованном виде и не попадает в переменные окружения, поэтому его не видят другие программы, например скрипты npm-пакетов.
@@ -309,6 +344,7 @@ imo/
     commit.py        # imo commit
     merge.py         # imo merge
     mr.py            # imo mr
+    task.py          # imo task
     auth.py          # imo login / imo logout
     ci.py            # imo ci
 ```

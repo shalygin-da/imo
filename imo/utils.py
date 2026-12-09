@@ -6,6 +6,9 @@ import subprocess
 import sys
 
 
+TRACKER_URL = "https://tracker.yandex.ru"
+
+
 def ensure_executable(name):
     if shutil.which(name) is None:
         sys.exit(f"Ошибка: {name} не найден. Убедитесь, что он установлен и добавлен в PATH.")
