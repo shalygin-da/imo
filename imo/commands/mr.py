@@ -115,10 +115,12 @@ def mr(args):
         failed = True
 
     if links:
-        print("\nMerge requests:")
+        print("\nМРы:")
 
         for target, url in links:
             print(f"  {target}: {url}")
+
+        print(f"\nЗадача: {description}")
 
     return 1 if failed else 0
 
